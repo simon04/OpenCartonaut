@@ -100,10 +100,12 @@ export function evaluateCanvas(rules: Rule[], layer: TileLayer<OSM>): EvaluatedD
   layer.setBackground(
     typeof declarations["fill-color"] === "string" ? declarations["fill-color"] : undefined,
   );
-  document.body.style.setProperty(
-    "--ol-layer-osm-filter",
-    (declarations["fill-filter"] as string) ?? null,
-  );
+  const filter = String(declarations["fill-filter"] ?? "");
+  // url() would load external resources; a backslash could disguise it as CSS escape
+  if (/url|src|\\/i.test(filter)) {
+    throw new Error(`Unsupported fill-filter: ${filter}`);
+  }
+  document.body.style.setProperty("--ol-layer-osm-filter", filter || null);
   if (typeof declarations["fill-image"] === "string") {
     ensureTrusted(declarations["fill-image"], "map tiles");
     layer.getSource()?.setUrl(declarations["fill-image"]);
