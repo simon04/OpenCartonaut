@@ -94,12 +94,7 @@ class OSMXML extends XMLFeature {
           geometry = new LineString(flatCoordinates, "XY");
         }
         transformGeometryWithOptions(geometry, false, options);
-        const feature = new Feature(geometry);
-        if (values.id !== undefined) {
-          feature.setId(values.id);
-        }
-        feature.setProperties(values.tags, true);
-        state.features.push(feature);
+        state.features.push(createFeature(geometry, values.id, values.tags));
       }
       if (state.features) {
         return state.features;
@@ -117,6 +112,24 @@ class OSMXML extends XMLFeature {
 const NODE_PARSERS = makeStructureNS(NAMESPACE_URIS, {
   tag: readTag,
 });
+
+/**
+ * @param {import("ol/geom/Geometry.js").default} geometry Geometry.
+ * @param {string|null} id OSM id.
+ * @param {Object<string, string>} tags OSM tags.
+ * @return {Feature} Feature.
+ */
+export function createFeature(geometry, id, tags) {
+  const feature = new Feature();
+  // OSM tags share the property namespace, so a "geometry" tag must not replace the geometry
+  feature.setGeometryName("@geometry");
+  feature.setProperties(tags, true);
+  feature.setGeometry(geometry);
+  if (id !== undefined) {
+    feature.setId(id);
+  }
+  return feature;
+}
 
 /**
  * @param {Element} node Node.
@@ -141,12 +154,7 @@ function readNode(node, objectStack) {
   if (!isEmpty(values.tags)) {
     const geometry = new Point(coordinates);
     transformGeometryWithOptions(geometry, false, options);
-    const feature = new Feature(geometry);
-    if (id !== undefined) {
-      feature.setId(id);
-    }
-    feature.setProperties(values.tags, true);
-    state.features.push(feature);
+    state.features.push(createFeature(geometry, id, values.tags));
   }
 }
 

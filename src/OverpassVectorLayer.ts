@@ -26,7 +26,7 @@ export default class OverpassVectorLayer extends VectorLayer<VectorSource<Featur
   }
 
   private readGeoJSON(query: string, subpart = "") {
-    const features = new GeoJSON().readFeatures(query);
+    const features = new GeoJSON({ geometryName: "@geometry" }).readFeatures(query);
     features.forEach((feature) => feature.set("@subpart", subpart));
     return features;
   }
