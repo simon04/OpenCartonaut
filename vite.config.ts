@@ -14,8 +14,33 @@ export default defineConfig({
   build: {
     sourcemap: true,
   },
-  plugins: [peggy()],
+  plugins: [peggy(), contentSecurityPolicy()],
 });
+
+/** GitHub Pages cannot send headers, so add a meta tag. Build only: the dev server injects inline styles. */
+function contentSecurityPolicy(): Plugin {
+  // Overpass and tile servers are user-defined, incl. local instances
+  const servers = "'self' https: http://localhost:* http://127.0.0.1:*";
+  const content = [
+    "default-src 'self'",
+    `connect-src ${servers}`,
+    `img-src ${servers} data:`,
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join("; ");
+  return {
+    name: "content-security-policy",
+    apply: "build",
+    transformIndexHtml: () => [
+      {
+        tag: "meta",
+        attrs: { "http-equiv": "Content-Security-Policy", content },
+        injectTo: "head-prepend",
+      },
+    ],
+  };
+}
 
 function peggy(options: _peggy.ParserBuildOptions = {}): Plugin {
   return {
