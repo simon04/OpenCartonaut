@@ -8,13 +8,19 @@ import { rotate } from "ol/coordinate";
 /** Distance in pixels, to also hit the gaps between and inside letters. */
 const hitTolerance = 5;
 
+/** Half a degree per pixel dragged. */
+const radiansPerPixel = Math.PI / 360;
+
+/** Movement in screen pixels, and rotation in radians. */
+type Change = { x: number; y: number; rotation: number };
+
 /**
- * Drag labels to move them, double-click to move them back.
- * Movements are kept in screen pixels, on top of text-offset-x/text-offset-y.
+ * Drag labels to move them, Shift+drag left/right to rotate them, double-click to reset them.
+ * Changes are kept on top of text-offset-x/text-offset-y/text-rotation.
  */
 export default class MoveLabel extends Pointer {
-  private readonly moved = new WeakMap<Feature, { x: number; y: number }>();
-  private dragging?: { feature: Feature; text: Text; pixel: number[] };
+  private readonly changes = new WeakMap<Feature, Change>();
+  private dragging?: { feature: Feature; text: Text; pixel: number[]; rotate: boolean };
 
   constructor(
     private readonly layer: Layer,
@@ -23,19 +29,22 @@ export default class MoveLabel extends Pointer {
     super();
   }
 
-  /** Applies an earlier movement to a newly created text style. */
+  /** Applies earlier changes to a newly created text style. */
   restore(feature: Feature, text: Text) {
-    const moved = this.moved.get(feature);
-    if (moved) shift(text, moved.x, moved.y);
+    const change = this.changes.get(feature);
+    if (change) adjust(text, change);
   }
 
   override handleEvent(event: MapBrowserEvent): boolean {
     if (event.type === "dblclick") {
       const label = this.findLabel(event);
       if (label) {
-        const moved = this.moved.get(label.feature);
-        if (moved) this.move(label.feature, label.text, -moved.x, -moved.y);
-        this.moved.delete(label.feature);
+        const change = this.changes.get(label.feature);
+        if (change) {
+          adjust(label.text, { x: -change.x, y: -change.y, rotation: -change.rotation });
+          this.changes.delete(label.feature);
+          this.layer.changed();
+        }
         return false; // do not zoom
       }
     }
@@ -45,15 +54,22 @@ export default class MoveLabel extends Pointer {
   override handleDownEvent(event: MapBrowserEvent): boolean {
     const label = this.findLabel(event);
     if (!label) return false;
-    this.dragging = { ...label, pixel: event.pixel };
-    this.setCursor("grabbing");
+    const rotate = event.originalEvent.shiftKey;
+    this.dragging = { ...label, pixel: event.pixel, rotate };
+    this.setCursor(rotate ? "ew-resize" : "grabbing");
     return true;
   }
 
   override handleDragEvent(event: MapBrowserEvent) {
     if (!this.dragging) return;
-    const { feature, text, pixel } = this.dragging;
-    this.move(feature, text, event.pixel[0]! - pixel[0]!, event.pixel[1]! - pixel[1]!);
+    const { feature, text, pixel, rotate } = this.dragging;
+    const x = event.pixel[0]! - pixel[0]!;
+    const y = event.pixel[1]! - pixel[1]!;
+    this.change(
+      feature,
+      text,
+      rotate ? { x: 0, y: 0, rotation: x * radiansPerPixel } : { x, y, rotation: 0 },
+    );
     this.dragging.pixel = event.pixel;
   }
 
@@ -68,10 +84,14 @@ export default class MoveLabel extends Pointer {
     this.setCursor(this.findLabel(event) ? "grab" : "");
   }
 
-  private move(feature: Feature, text: Text, dx: number, dy: number) {
-    const { x, y } = this.moved.get(feature) ?? { x: 0, y: 0 };
-    this.moved.set(feature, { x: x + dx, y: y + dy });
-    shift(text, dx, dy);
+  private change(feature: Feature, text: Text, { x, y, rotation }: Change) {
+    const previous = this.changes.get(feature) ?? { x: 0, y: 0, rotation: 0 };
+    this.changes.set(feature, {
+      x: previous.x + x,
+      y: previous.y + y,
+      rotation: previous.rotation + rotation,
+    });
+    adjust(text, { x, y, rotation });
     this.layer.changed();
   }
 
@@ -94,9 +114,14 @@ export default class MoveLabel extends Pointer {
   }
 }
 
-function shift(text: Text, dx: number, dy: number) {
-  // offsets are relative to the rotated text; screen y points down, thus rotate() turns it back
-  const [x, y] = rotate([dx, dy], -(text.getRotation() ?? 0)) as [number, number];
-  text.setOffsetX(text.getOffsetX() + x);
-  text.setOffsetY(text.getOffsetY() + y);
+function adjust(text: Text, { x, y, rotation }: Change) {
+  // offsets are relative to the rotated text: convert to screen pixels and back, so that the label
+  // turns around its own anchor instead of around the feature
+  const before = text.getRotation() ?? 0;
+  const after = before + rotation;
+  const offset = rotate([text.getOffsetX(), text.getOffsetY()], before);
+  const [offsetX, offsetY] = rotate([offset[0]! + x, offset[1]! + y], -after) as [number, number];
+  text.setRotation(after);
+  text.setOffsetX(offsetX);
+  text.setOffsetY(offsetY);
 }

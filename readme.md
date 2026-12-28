@@ -8,7 +8,7 @@ https://simon04.github.io/OpenCartonaut/
 
 1. Query Overpass API using [Overpass QL](https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_QL)
 2. Style map using [MapCSS](https://wiki.openstreetmap.org/wiki/MapCSS)
-3. Drag labels to move them, e.g. for screenshots. Double-click a label to move it back.
+3. Drag labels to move them, e.g. for screenshots. Hold Shift and drag left/right to rotate. Double-click a label to reset it.
 
 ## Contributing
 
