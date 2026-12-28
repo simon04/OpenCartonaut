@@ -7,6 +7,7 @@ import { Fill, Stroke, Style, Text } from "ol/style";
 import CircleStyle from "ol/style/Circle";
 import { type Tile as TileLayer } from "ol/layer";
 import { type OSM } from "ol/source";
+import { RE2JS } from "re2js";
 
 export const SyntaxError: typeof Error = MapCSS.SyntaxError;
 
@@ -199,7 +200,19 @@ function matchesClassCondition({ cls, not }: ClassCondition, feature: Feature | 
   return not ? !bool : bool;
 }
 function matchesStringOrRegExp(key: string | RegExp, str: string): boolean {
-  return key instanceof RegExp ? key.test(str) : key === str;
+  return key instanceof RegExp ? compileRegExp(key).matcher(str).find() : key === str;
+}
+
+const compiledRegExps = new WeakMap<RegExp, RE2JS>();
+
+/** Stylesheets are untrusted (shared via URL), so match in linear time instead of backtracking. */
+function compileRegExp(regexp: RegExp): RE2JS {
+  let compiled = compiledRegExps.get(regexp);
+  if (!compiled) {
+    compiled = RE2JS.compile(RE2JS.translateRegExp(regexp));
+    compiledRegExps.set(regexp, compiled);
+  }
+  return compiled;
 }
 
 function evaluateDeclaration(declaration: Declaration, feature: Feature | Geometry) {

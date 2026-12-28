@@ -20,7 +20,8 @@
     "prepare": "vp config"
   },
   "dependencies": {
-    "ol": "^10.11.0"
+    "ol": "^10.11.0",
+    "re2js": "^2.13.1"
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.16",

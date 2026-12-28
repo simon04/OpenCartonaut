@@ -51,3 +51,22 @@ test("nested parentheses parse in linear time", { timeout: 5000 }, () => {
   const rules = parseMapCSS(`* {value: ${"(".repeat(depth)}1${")".repeat(depth)};}`);
   assert.deepEqual(evaluateRules(rules, new Point([])), { value: 1 });
 });
+
+test("regular expressions", () => {
+  const matches = (regexp: string, name: string) => {
+    const point = new Point([]);
+    point.setProperties({ name });
+    return "value" in evaluateRules(parseMapCSS(`*[name=${regexp}] {value: 1;}`), point);
+  };
+  assert.equal(matches("/^(Gars|Horn)/", "Gars-Thunau"), true);
+  assert.equal(matches("/a\\/b/", "xa/by"), true);
+  assert.equal(matches("/^\\d+$/", "12a"), false);
+  assert.equal(matches("/ö.$/", "Schönö1"), true);
+});
+
+test("regular expressions match in linear time", { timeout: 5000 }, () => {
+  const point = new Point([]);
+  point.setProperties({ name: "a".repeat(5000) + "!" });
+  const rules = parseMapCSS("*[name=/^(a+)+$/] {value: 1;}");
+  assert.deepEqual(evaluateRules(rules, point), {});
+});
