@@ -67,7 +67,10 @@ export async function queryOverpass(ql: string, interpreter = STORE.interpreter)
 }
 
 async function fetchOverpass(ql: string, interpreter: string): Promise<string> {
+  // Overpass aborts after [timeout:n] seconds, 180 by default; allow for queueing and transfer
+  const timeout = Number(ql.match(/\[\s*timeout\s*:\s*(\d+)\s*\]/)?.[1] ?? 180);
   const res = await fetch(interpreter, {
+    signal: AbortSignal.timeout(Math.min(timeout + 60, 3600) * 1000),
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
@@ -77,7 +80,10 @@ async function fetchOverpass(ql: string, interpreter: string): Promise<string> {
   });
   if (!res.ok) {
     const lines = (await res.text()).split("\n");
-    throw new Error(lines.find((line) => line.includes("Error")));
+    throw new Error(
+      lines.find((line) => line.includes("Error")) ??
+        `Overpass request failed: ${res.status} ${res.statusText}`,
+    );
   }
   return await res.text();
 }
