@@ -20,11 +20,16 @@ const queryTextarea = document.getElementById("query") as HTMLTextAreaElement;
 const mapcssTextarea = document.getElementById("mapcss") as HTMLTextAreaElement;
 
 const searchParams = new URLSearchParams(location.hash.slice(1));
-STORE.query = searchParams.get("query") || STORE.query;
-STORE.mapcss = searchParams.get("mapcss") || STORE.mapcss;
+// do not store values from the URL until executed, to keep the user's saved query and style
+queryTextarea.value ||= searchParams.get("query") || STORE.query;
+mapcssTextarea.value ||= searchParams.get("mapcss") || STORE.mapcss;
 
-queryTextarea.value ||= STORE.query;
-mapcssTextarea.value ||= STORE.mapcss;
+function updateURL() {
+  location.hash = new URLSearchParams({
+    query: queryTextarea.value,
+    mapcss: mapcssTextarea.value,
+  }).toString();
+}
 
 queryTextarea.addEventListener(
   "keydown",
@@ -43,6 +48,7 @@ async function executeQueryClick() {
     await vectorLayer.executeQuery(queryTextarea.value);
     executeQueryButton.className = "success";
     STORE.query = queryTextarea.value;
+    updateURL();
   } catch (error) {
     executeQueryButton.title = (error instanceof Error && error.message) || String(error);
     executeQueryButton.className = "error";
@@ -59,6 +65,7 @@ async function executeStyleClick() {
     const rules = vectorLayer.executeStyle(mapcssTextarea.value);
     executeStyleButton.className = "success";
     STORE.mapcss = mapcssTextarea.value;
+    updateURL();
     evaluateCanvas(rules, tileLayer);
   } catch (error) {
     executeStyleButton.title = (error instanceof Error && error.message) || String(error);

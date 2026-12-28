@@ -34,19 +34,11 @@ export const STORE = new (class Store {
   }
   set query(value: string) {
     localStorage.setItem("overpass-ol.query", value);
-    this.updateURL();
   }
   get mapcss(): string {
     return localStorage.getItem("overpass-ol.mapcss") || defaultMapCSS;
   }
   set mapcss(value: string) {
     localStorage.setItem("overpass-ol.mapcss", value);
-    this.updateURL();
-  }
-  updateURL() {
-    location.hash = new URLSearchParams({
-      query: this.query,
-      mapcss: this.mapcss,
-    }).toString();
   }
 })();
