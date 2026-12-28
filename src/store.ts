@@ -1,7 +1,7 @@
 /// <reference path="./env.d.ts" />
 import defaultMapCSS from "./default.mapcss?raw";
 
-const defaultInterpreter = "https://overpass-api.de/api/interpreter";
+export const defaultInterpreter = "https://overpass-api.de/api/interpreter";
 
 const defaultQuery = `
 /// @subpart foreground
@@ -28,6 +28,12 @@ export const STORE = new (class Store {
     const value = localStorage.getItem(key) || defaultInterpreter;
     localStorage.setItem(key, value);
     return value;
+  }
+  get trustedOrigins(): string[] {
+    return JSON.parse(localStorage.getItem("overpass-ol.trustedOrigins") || "[]");
+  }
+  set trustedOrigins(value: string[]) {
+    localStorage.setItem("overpass-ol.trustedOrigins", JSON.stringify(value));
   }
   get query(): string {
     return localStorage.getItem("overpass-ol.query") || defaultQuery;

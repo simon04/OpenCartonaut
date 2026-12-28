@@ -7,6 +7,7 @@ import GeoJSON from "ol/format/GeoJSON";
 import OSMXML from "./OSMXML";
 import { splitQuerySubpart } from "./overpass";
 import { STORE } from "./store";
+import { ensureTrusted } from "./trust";
 import { homepage } from "../package.json";
 
 export default class OverpassVectorLayer extends VectorLayer<VectorSource<Feature<Geometry>>> {
@@ -38,6 +39,7 @@ export default class OverpassVectorLayer extends VectorLayer<VectorSource<Featur
       query = query.replaceAll("{{bbox}}", [miny, minx, maxy, maxx].join(","));
     }
     const interpreter = query.match(/\/\/\/\s*@interpreter\s+(\S+)/)?.[1];
+    if (interpreter) ensureTrusted(interpreter, "Overpass queries");
     const xml = await queryOverpass(query, interpreter);
     const features = new OSMXML().readFeatures(xml);
     features.forEach((feature) => feature.set("@subpart", subpart));

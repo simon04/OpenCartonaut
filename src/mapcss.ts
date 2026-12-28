@@ -8,6 +8,7 @@ import CircleStyle from "ol/style/Circle";
 import { type Tile as TileLayer } from "ol/layer";
 import { type OSM } from "ol/source";
 import { RE2JS } from "re2js";
+import { ensureTrusted } from "./trust";
 
 export const SyntaxError: typeof Error = MapCSS.SyntaxError;
 
@@ -103,8 +104,10 @@ export function evaluateCanvas(rules: Rule[], layer: TileLayer<OSM>): EvaluatedD
     "--ol-layer-osm-filter",
     (declarations["fill-filter"] as string) ?? null,
   );
-  typeof declarations["fill-image"] === "string" &&
+  if (typeof declarations["fill-image"] === "string") {
+    ensureTrusted(declarations["fill-image"], "map tiles");
     layer.getSource()?.setUrl(declarations["fill-image"]);
+  }
   return declarations;
 }
 
