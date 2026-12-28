@@ -45,3 +45,9 @@ test("arithmetic", () => {
   const declarations = evaluateRules(rules, new Point([]));
   assert.deepEqual(declarations, { value: 14 });
 });
+
+test("nested parentheses parse in linear time", { timeout: 5000 }, () => {
+  const depth = 30;
+  const rules = parseMapCSS(`* {value: ${"(".repeat(depth)}1${")".repeat(depth)};}`);
+  assert.deepEqual(evaluateRules(rules, new Point([])), { value: 1 });
+});

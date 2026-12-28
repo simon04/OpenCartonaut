@@ -18,7 +18,7 @@ registerHooks({
   load(url, context, nextLoad) {
     if (!url.endsWith(".pegjs")) return nextLoad(url, context);
     const grammar = readFileSync(fileURLToPath(url), "utf8");
-    const code = peggy.generate(grammar, { output: "source" });
+    const code = peggy.generate(grammar, { output: "source", cache: true });
     return { format: "module", source: `export default ${code};`, shortCircuit: true };
   },
 });

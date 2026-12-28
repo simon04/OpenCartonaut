@@ -24,7 +24,7 @@ function peggy(options: _peggy.ParserBuildOptions = {}): Plugin {
       const { include = ["*.pegjs", "**/*.pegjs"], exclude } = options;
       const filter = createFilter(include, exclude);
       if (!filter(id)) return null;
-      const code = _peggy.generate(grammar, { output: "source", ...options });
+      const code = _peggy.generate(grammar, { output: "source", cache: true, ...options });
       return {
         code: `export default ${code};`,
         map: { mappings: "" },
