@@ -8,9 +8,33 @@ import OSMXML from "./OSMXML";
 import { splitQuerySubpart } from "./overpass";
 import { STORE } from "./store";
 import { ensureTrusted } from "./trust";
+import MoveLabel from "./MoveLabel";
+import { Style } from "ol/style";
+import { createDefaultStyle } from "ol/style/Style";
 import { homepage } from "../package.json";
 
 export default class OverpassVectorLayer extends VectorLayer<VectorSource<Feature<Geometry>>> {
+  private styles = new WeakMap<object, { shape: Style; label?: Style }>();
+
+  /** Labels are drawn in their own layer to tell them apart from shapes when moving them. */
+  readonly labelLayer = new VectorLayer<VectorSource<Feature<Geometry>>>({
+    style: (feature) => this.styles.get(feature)?.label,
+    renderBuffer: 500, // moved labels may be far from their feature
+  });
+
+  readonly moveLabel = new MoveLabel(
+    this.labelLayer,
+    (feature) => this.styles.get(feature)?.label?.getText() ?? undefined,
+  );
+
+  constructor() {
+    super();
+    this.setStyle(
+      (feature, resolution) =>
+        this.styles.get(feature)?.shape ?? createDefaultStyle(feature, resolution),
+    );
+  }
+
   async executeQuery(query: string) {
     const map = this.getMapInternal();
     const features = [];
@@ -23,6 +47,7 @@ export default class OverpassVectorLayer extends VectorLayer<VectorSource<Featur
     }
     const vectorSource = new VectorSource({ features });
     this.setSource(vectorSource);
+    this.labelLayer.setSource(vectorSource);
     map?.getView().fit(vectorSource.getExtent()!, { padding: [24, 24, 24, 24] });
   }
 
@@ -50,7 +75,21 @@ export default class OverpassVectorLayer extends VectorLayer<VectorSource<Featur
     const rules = parseMapCSS(mapcss);
     console.info("Parsed MapCSS", rules);
     const vectorSource = this.getSource();
-    vectorSource?.forEachFeature((feature) => feature.setStyle(evaluateStyle(rules, feature)));
+    this.styles = new WeakMap();
+    vectorSource?.forEachFeature((feature) => {
+      const shape = evaluateStyle(rules, feature);
+      if (!shape) return;
+      const text = shape.getText();
+      if (!text) {
+        this.styles.set(feature, { shape });
+        return;
+      }
+      shape.setText(undefined!);
+      this.moveLabel.restore(feature, text);
+      this.styles.set(feature, { shape, label: new Style({ text, zIndex: shape.getZIndex() }) });
+    });
+    this.changed();
+    this.labelLayer.changed();
     return rules;
   }
 }

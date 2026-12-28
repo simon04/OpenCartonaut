@@ -10,7 +10,7 @@ import { evaluateCanvas } from "./mapcss";
 import { STORE } from "./store";
 
 useGeographic();
-const vectorLayer = new OverpassVectorLayer({});
+const vectorLayer = new OverpassVectorLayer();
 const tileLayer = new TileLayer({
   source: new OSM(),
   className: "ol-layer-osm",
@@ -76,7 +76,8 @@ async function executeStyleClick() {
 
 export const map = new Map({
   target: "map",
-  layers: [tileLayer, vectorLayer],
+  layers: [tileLayer, vectorLayer, vectorLayer.labelLayer],
   view: new View({ center: [0, 0], zoom: 0 }),
   controls: [new ScaleLine()],
 });
+map.addInteraction(vectorLayer.moveLabel);
