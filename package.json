@@ -23,7 +23,7 @@
     "ol": "^10.11.0"
   },
   "devDependencies": {
-    "@types/geojson": "^7946.0.10",
+    "@types/geojson": "^7946.0.16",
     "@types/node": "^25.9.1",
     "peggy": "^5.1.1",
     "vite": "catalog:",
