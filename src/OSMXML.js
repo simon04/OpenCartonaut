@@ -83,8 +83,13 @@ class OSMXML extends XMLFeature {
         if (!flatCoordinates.length) {
           for (let i = 0, ii = values.ndrefs.length; i < ii; i++) {
             const point = state.nodes[values.ndrefs[i]];
-            extend(flatCoordinates, point);
+            if (point) {
+              extend(flatCoordinates, point);
+            }
           }
+        }
+        if (!flatCoordinates.length) {
+          continue;
         }
         let geometry;
         if (values.ndrefs[0] == values.ndrefs[values.ndrefs.length - 1]) {
