@@ -1,3 +1,4 @@
+/// <reference path="./env.d.ts" />
 import MapCSS from "./mapcss.pegjs";
 import { Feature } from "ol";
 import { Geometry } from "ol/geom";
@@ -13,7 +14,8 @@ export function parseMapCSS(mapcss: string): Rule[] {
   return MapCSS.parse(mapcss);
 }
 
-type EvaluatedDeclarations = Partial<Record<StyleKeys, string | number | number[] | undefined>>;
+type Value = string | number | boolean | number[] | undefined;
+type EvaluatedDeclarations = Partial<Record<StyleKeys, Value>>;
 
 export function evaluateStyle(rules: Rule[], feature: Feature | Geometry): Style | undefined {
   const declarations: EvaluatedDeclarations = evaluateRules(rules, feature);
@@ -74,10 +76,7 @@ export function evaluateStyle(rules: Rule[], feature: Feature | Geometry): Style
         overflow: true,
         textAlign: declarations["text-anchor-horizontal"] as CanvasTextAlign,
         textBaseline: declarations["text-anchor-vertical"] as CanvasTextBaseline,
-        text:
-          typeof declarations.text === "number" || Array.isArray(declarations.text)
-            ? String(declarations.text)
-            : declarations.text,
+        text: typeof declarations.text === "string" ? declarations.text : String(declarations.text),
         offsetX: declarations["text-offset-x"] as number,
         offsetY: declarations["text-offset-y"] as number,
       })
@@ -99,7 +98,10 @@ export function evaluateCanvas(rules: Rule[], layer: TileLayer<OSM>): EvaluatedD
   layer.setBackground(
     typeof declarations["fill-color"] === "string" ? declarations["fill-color"] : undefined,
   );
-  document.body.style.setProperty("--ol-layer-osm-filter", declarations["fill-filter"]);
+  document.body.style.setProperty(
+    "--ol-layer-osm-filter",
+    (declarations["fill-filter"] as string) ?? null,
+  );
   typeof declarations["fill-image"] === "string" &&
     layer.getSource()?.setUrl(declarations["fill-image"]);
   return declarations;
@@ -212,10 +214,7 @@ function evaluateDeclaration(declaration: Declaration, feature: Feature | Geomet
     [declaration.key]: evaluateExpression(declaration.value, feature),
   };
 }
-function evaluateExpression(
-  expression: Expression,
-  feature: Feature | Geometry,
-): string | number | number[] | undefined {
+function evaluateExpression(expression: Expression, feature: Feature | Geometry): Value {
   if (
     typeof expression === "string" ||
     typeof expression === "number" ||
@@ -223,7 +222,7 @@ function evaluateExpression(
   ) {
     return expression;
   }
-  const args = expression.args.map((arg) => evaluateExpression(arg, feature));
+  const args: any[] = expression.args.map((arg) => evaluateExpression(arg, feature));
   switch (expression.op) {
     case "cond": // CondExpression
       return args[0] ? args[1] : args[2];
@@ -366,7 +365,6 @@ export type Expression =
       args: Expression[];
     }
   | string
-  | HexColor
   | number[]
   | number;
 
@@ -379,6 +377,7 @@ export type StyleKeys =
   | "fill-color"
   | "fill-extent"
   | "fill-extent-threshold"
+  | "fill-filter"
   | "fill-image"
   | "fill-opacity"
   | "font"

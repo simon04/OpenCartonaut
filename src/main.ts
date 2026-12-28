@@ -1,3 +1,4 @@
+/// <reference path="./env.d.ts" />
 import { Map, View } from "ol";
 import { ScaleLine } from "ol/control";
 import { useGeographic } from "ol/proj";
@@ -43,7 +44,7 @@ async function executeQueryClick() {
     executeQueryButton.className = "success";
     STORE.query = queryTextarea.value;
   } catch (error) {
-    executeQueryButton.title = error?.message || String(error);
+    executeQueryButton.title = (error instanceof Error && error.message) || String(error);
     executeQueryButton.className = "error";
     console.error(error);
   }
@@ -60,7 +61,7 @@ async function executeStyleClick() {
     STORE.mapcss = mapcssTextarea.value;
     evaluateCanvas(rules, tileLayer);
   } catch (error) {
-    executeStyleButton.title = error?.message || String(error);
+    executeStyleButton.title = (error instanceof Error && error.message) || String(error);
     executeStyleButton.className = "error";
     console.error(error);
   }

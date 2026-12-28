@@ -7,14 +7,14 @@ export function splitQuerySubpart(
   }
   query = query.trim();
   const subparts = Array.from(query.matchAll(regexp)).map((match, index, array) => {
-    const start = match.indices![0][0];
+    const start = match.indices![0]![0];
     return {
       query: query.slice(start, array[index + 1]?.indices?.[0]?.[0]),
       subpart: match.groups?.subpart,
       start,
     };
   });
-  if (subparts[0]?.start > 0) {
+  if ((subparts[0]?.start ?? 0) > 0) {
     const first = query.slice(0, subparts[0]?.start).trim();
     if (first) {
       subparts.unshift({ query: first, subpart: undefined, start: 0 });

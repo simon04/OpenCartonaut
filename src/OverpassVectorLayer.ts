@@ -22,7 +22,7 @@ export default class OverpassVectorLayer extends VectorLayer<VectorSource<Featur
     }
     const vectorSource = new VectorSource({ features });
     this.setSource(vectorSource);
-    map?.getView().fit(vectorSource.getExtent(), { padding: [24, 24, 24, 24] });
+    map?.getView().fit(vectorSource.getExtent()!, { padding: [24, 24, 24, 24] });
   }
 
   private readGeoJSON(query: string, subpart = "") {

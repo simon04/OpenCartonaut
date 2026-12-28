@@ -1,3 +1,4 @@
+/// <reference path="./env.d.ts" />
 import defaultMapCSS from "./default.mapcss?raw";
 
 const defaultInterpreter = "https://overpass-api.de/api/interpreter";
